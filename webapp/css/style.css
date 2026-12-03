@@ -306,3 +306,7 @@
 .sapFDynamicPage-Std-Desktop-XL .sapUiResponsiveContentPadding .sapMITBContent {
     padding: 1rem 1rem !important;
 }
+
+.boldStatus .sapMObjStatusText {
+    font-weight: bold;
+}

@@ -1,7 +1,22 @@
 sap.ui.define([], function () {
     "use strict";
 
-    return {
+    // Backend colour name (OutstandingDaysColor) -> ObjectStatus state.
+    // To support a new colour, add one line here.
+    var mColorStates = {
+        GREEN: "Success",
+        RED: "Error",
+        YELLOW: "Warning",
+        BLUE: "Information",
+        ORANGE: "Indication02",
+        TEAL: "Indication06",
+        PURPLE: "Indication07",
+        PINK: "Indication08",
+        GREY: "None",
+        GRAY: "None"
+    };
+
+    var oFormatter = {
         stateValue: function (sopValue) {
             var value = parseInt(sopValue, 10);
 
@@ -56,6 +71,17 @@ sap.ui.define([], function () {
             }
         },
 
+        // Colour of the Recommendation status, driven by OutstandingDaysColor.
+        // Empty colour -> falls back to the recommendation text (riskState).
+        // Unknown colour -> neutral ("None") until it is added to mColorStates (top of file).
+        recommendationState: function (sColor, sVerdict) {
+            var sKey = (sColor || "").trim().toUpperCase();
+            if (!sKey) {
+                return oFormatter.riskState(sVerdict);
+            }
+            return mColorStates[sKey] || "None";
+        },
+
         formatDateTime: function (sDate) {
             if (!sDate) return "";
             const oDate = new Date(sDate);
@@ -86,4 +112,6 @@ sap.ui.define([], function () {
             }
         }
     };
+
+    return oFormatter;
 });

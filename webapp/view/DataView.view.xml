@@ -691,7 +691,7 @@
                         useVariantManagement="true"
                         useTablePersonalisation="true"
                         persistencyKey="creditedge.DataView.idSmartTable"
-                        requestAtLeastFields="OverallStatus,ApprovalType"
+                        requestAtLeastFields="OverallStatus,ApprovalType,OutstandingDaysColor"
                         initialise="onSmartTableInitialise"
                         beforeRebindTable="onBeforeRebindTable"
                         height="100%"
@@ -762,7 +762,7 @@
                                         />
                                     </customData>
                                     <Label
-                                        text="Recommendation"
+                                        text="AI Recommendation"
                                         wrapping="false"
                                     />
                                 </Column>
@@ -858,6 +858,16 @@
                                         wrapping="false"
                                     />
                                 </Column>
+
+                                <Column hAlign="Center" width="9rem">
+                                    <customData>
+                                        <core:CustomData
+                                            key="p13nData"
+                                            value='\{"columnKey": "MaxOutstandingDays","leadingProperty": "MaxOutstandingDays", "sortProperty": "MaxOutstandingDays", "filterProperty": "MaxOutstandingDays", "columnIndex": "10"}'
+                                        />
+                                    </customData>
+                                    <Label text="Max Outstanding Days" wrapping="false" />
+                                </Column>
                             </columns>
 
                             <items>
@@ -917,6 +927,11 @@
                                             state="{path: 'AISummaryVerdict', formatter: '.formatter.riskState'}"
                                             inverted="true"
                                         />
+                                        <!-- <ObjectStatus
+                                            text="{MaxOutstandingDays}"
+                                            state="{parts: [{path: 'OutstandingDaysColor'}, {path: 'AISummaryVerdict'}], formatter: '.formatter.recommendationState'}"
+                                            inverted="true"
+                                        /> -->
                                         <ProgressIndicator
                                             class="sapUiSmallMarginBottom"
                                             percentValue="{path: 'AISopValueScore', formatter: '.formatter.percentValue'}"
@@ -969,6 +984,12 @@
                                                 visible="{= ${filterModel>/statusTab} === 'REJECTED'}"
                                             />
                                         </HBox>
+                                        <ObjectStatus
+                                            class="boldStatus"
+                                            text="{MaxOutstandingDays}"
+                                            state="{path: 'OutstandingDaysColor', formatter: '.formatter.recommendationState'}"
+                                            
+                                        />
                                     </cells>
                                 </ColumnListItem>
                             </items>
@@ -1047,7 +1068,7 @@
                                                     />
                                                     <ObjectStatus
                                                         text="{ordersModel>AISummaryVerdict}"
-                                                        state="{path: 'ordersModel>AISummaryVerdict', formatter: '.formatter.riskState'}"
+                                                        state="{path: 'AISummaryVerdict', formatter: '.formatter.riskState'}"
                                                         inverted="true"
                                                     />
                                                 </HBox>

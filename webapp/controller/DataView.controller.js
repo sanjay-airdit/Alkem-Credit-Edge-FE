@@ -953,7 +953,7 @@ sap.ui.define([
                     operator: FilterOperator.Contains,
                     value1: sQuery
                 });
-            });
+            });AISummaryVerdict
 
             return new Filter({
                 filters: aFieldFilters,
@@ -1380,7 +1380,8 @@ sap.ui.define([
                 "OutstandingAmount",
                 "CreditEsposure",
                 "SDDocumentCategory",
-                "Grade"
+                "Grade",
+                "OutstandingDaysColor"
             ];
             // 'status' only if the entity of the current tab has it
             if (this._getOrdersEntityConfig().statusFilter) {
