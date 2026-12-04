@@ -113,7 +113,10 @@
                 <Annotation Term="Common.Label" String="Outstanding Amount" />
             </Annotations>
             <Annotations Target="SAP.ZC_CE_OrdersOnHoldType/MaxOutstandingDays">
-                <Annotation Term="Common.Label" String="Max Outstanding Days" />
+                <Annotation Term="Common.Label" String="Current O/S Days" />
+            </Annotations>
+            <Annotations Target="SAP.ZC_CE_OrdersOnHoldType/OrderAgeing">
+                <Annotation Term="Common.Label" String="Order Ageing" />
             </Annotations>
             <Annotations Target="SAP.ZC_CE_OrdersOnHoldType/TotalBouncedAmount">
                 <Annotation Term="Common.Label" String="Total Bounced Amount" />

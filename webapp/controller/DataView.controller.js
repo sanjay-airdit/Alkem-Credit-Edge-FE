@@ -1381,7 +1381,8 @@ sap.ui.define([
                 "CreditEsposure",
                 "SDDocumentCategory",
                 "Grade",
-                "OutstandingDaysColor"
+                "OutstandingDaysColor",
+                "CustomercolourRed"
             ];
             // 'status' only if the entity of the current tab has it
             if (this._getOrdersEntityConfig().statusFilter) {
@@ -2162,6 +2163,92 @@ sap.ui.define([
             }
         },
 
+        // Parameterised CDS entity (main OData model) holding the outstanding ageing breakup per customer
+        _sOutstandingAgeingEntity: "ZI_CE_OUTSTANDING_AGEING",
+
+        // e.g. /ZI_CE_OUTSTANDING_AGEING(p_date=datetime'2026-12-04T00:00:00')/Set  (p_date = filter To Date)
+        _getOutstandingAgeingPath: function () {
+            const sToDate = this._getFormattedFilterDates().to;
+            return `/${this._sOutstandingAgeingEntity}(p_date=datetime'${sToDate}T00:00:00')/Set`;
+        },
+
+        // Outstanding Amount link in the SmartTable (all tabs): reads ZI_CE_OUTSTANDING_AGEING
+        // filtered by CompanyCode, CustomerNumber and Division of the row and shows
+        // AgeingDays / OutstandingAmount (one or many records) in a pop-up table.
+        onOutstandingAmountPress: function (oEvent) {
+            const oOrder = this._getOrderFromEvent(oEvent);
+            if (!oOrder) {
+                MessageBox.error("No order selected.");
+                return;
+            }
+
+            const oModel = this.getView().getModel() || this.getOwnerComponent().getModel();
+            const aFilters = [
+                new Filter("CompanyCode", FilterOperator.EQ, oOrder.CompanyCode || ""),
+                new Filter("CustomerNumber", FilterOperator.EQ, oOrder.Customer || ""),
+                new Filter("Division", FilterOperator.EQ, oOrder.Division || "")
+            ];
+            const sTitle = oOrder.CustomerName
+                ? `Outstanding Ageing - ${oOrder.CustomerName} (${oOrder.Customer})`
+                : `Outstanding Ageing - ${oOrder.Customer || ""}`;
+
+            this._openOutstandingAgeingDialog(sTitle).then(() => {
+                this._oAgeingModel.setData({ items: [], busy: true });
+                oModel.read(this._getOutstandingAgeingPath(), {
+                    filters: [new Filter({ filters: aFilters, and: true })],
+                    
+                    success: (oData) => {
+                        this._oAgeingModel.setData({
+                            items: (oData && oData.results) || [],
+                            busy: false
+                        });
+                    },
+                    error: () => {
+                        this._oAgeingModel.setData({ items: [], busy: false });
+                        MessageBox.error("Failed to fetch outstanding ageing details.");
+                    }
+                });
+            }).catch(() => {
+                // dialog could not be loaded (error already shown)
+            });
+        },
+
+        _openOutstandingAgeingDialog: function (sTitle) {
+            if (!this._oAgeingModel) {
+                this._oAgeingModel = new JSONModel({ items: [], busy: false });
+            }
+
+            const fnShowDialog = (oDialog) => {
+                oDialog.setTitle(sTitle);
+                oDialog.open();
+            };
+
+            if (this._oOutstandingAgeingDialog) {
+                fnShowDialog(this._oOutstandingAgeingDialog);
+                return Promise.resolve();
+            }
+
+            return Fragment.load({
+                id: this.getView().getId(),
+                name: "creditedge.fragment.OutstandingAgeingDialog",
+                controller: this
+            }).then((oDialog) => {
+                this._oOutstandingAgeingDialog = oDialog;
+                oDialog.setModel(this._oAgeingModel, "ageingModel");
+                this.getView().addDependent(oDialog);
+                fnShowDialog(oDialog);
+            }).catch(() => {
+                MessageBox.error("Failed to load Outstanding Ageing dialog.");
+                return Promise.reject();
+            });
+        },
+
+        onCloseOutstandingAgeing: function () {
+            if (this._oOutstandingAgeingDialog) {
+                this._oOutstandingAgeingDialog.close();
+            }
+        },
+
         _getOrderFromEvent: function (oEvent) {
             const oSource = oEvent.getSource();
             const oCtx = oSource.getBindingContext("ordersModel") || oSource.getBindingContext();
@@ -2233,45 +2320,6 @@ sap.ui.define([
             return sHtml;
         },
 
-        _getSummaryPlainText: function (sText) {
-            if (!sText) {
-                return "";
-            }
-            return String(sText)
-                .replace(/\r\n/g, "\n")
-                .replace(/^\s*#{1,6}\s+/gm, "")     // headers
-                .replace(/^\s*[*-]\s+/gm, "")       // bullets
-                .replace(/\*\*(.+?)\*\*/g, "$1")    // bold
-                .replace(/\s+/g, " ")               // newlines / extra spaces -> single space
-                .trim();
-        },
-
-        // Collapsed text: the whole summary on ONE line; the Text control (maxLines=1)
-        // cuts it to the column width and adds "..."
-        formatSummaryShort: function (sText) {
-            return this._getSummaryPlainText(sText) || "No summary available.";
-        },
-
-        // "Read more" link is shown whenever there is a summary
-        formatSummaryHasMore: function (sText) {
-            return !!this._getSummaryPlainText(sText);
-        },
-
-        // Read more <-> Show Less: one link, always in the same position (this row only)
-        onToggleSummary: function (oEvent) {
-            const oLink = oEvent.getSource();
-            const oTopRow = oLink.getParent();                  // HBox: [Text, Link]
-            const oCell = oTopRow.getParent();                  // outer VBox
-            const oShortText = oTopRow.getItems()[0];           // truncated one-line Text
-            const oFullText = oCell.getItems()[1];              // FormattedText (full summary)
-
-            const bExpand = !oFullText.getVisible();
-
-            oFullText.setVisible(bExpand);
-            oShortText.setVisible(!bExpand);
-            oLink.setText(bExpand ? "Show Less" : "Read more");
-        },
-
         onViewSummary: function (oEvent) {
             const oSource = oEvent.getSource();
             const oBindingContext = oSource.getBindingContext("ordersModel") || oSource.getBindingContext();
@@ -2293,7 +2341,7 @@ sap.ui.define([
 
                 this._oSummaryDialog = new Dialog({
                     title: "AI Summary",
-                    contentWidth: "32rem",
+                    contentWidth: "40%",
                     verticalScrolling: true,
                     content: [this._oSummaryFormattedText],
                     beginButton: new Button({
@@ -2302,6 +2350,8 @@ sap.ui.define([
                     })
                 });
 
+                // standard UI5 class: 1rem padding around the dialog content
+                this._oSummaryDialog.addStyleClass("sapUiContentPadding");
                 this.getView().addDependent(this._oSummaryDialog);
             }
 

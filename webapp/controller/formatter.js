@@ -17,6 +17,11 @@ sap.ui.define([], function () {
     };
 
     var oFormatter = {
+        // Customer text colour: CustomercolourRed = 1 -> red ("Error"), otherwise normal text.
+        customerColourState: function (vFlag) {
+            return String(vFlag === undefined || vFlag === null ? "" : vFlag).trim() === "1" ? "Error" : "None";
+        },
+
         stateValue: function (sopValue) {
             var value = parseInt(sopValue, 10);
 

@@ -691,7 +691,8 @@
                         useVariantManagement="true"
                         useTablePersonalisation="true"
                         persistencyKey="creditedge.DataView.idSmartTable"
-                        requestAtLeastFields="OverallStatus,ApprovalType,OutstandingDaysColor"
+                        ignoredFields="AISummaryText"
+                        requestAtLeastFields="AISummaryText,OverallStatus,ApprovalType,OutstandingDaysColor,CompanyCode,Customer,Division,CustomercolourRed"
                         initialise="onSmartTableInitialise"
                         beforeRebindTable="onBeforeRebindTable"
                         height="100%"
@@ -739,18 +740,6 @@
                             updateFinished="onTableUpdateFinished"
                         >
                             <columns>
-                                <Column width="16rem">
-                                    <customData>
-                                        <core:CustomData
-                                            key="p13nData"
-                                            value='\{"columnKey": "AISummaryText","leadingProperty": "AISummaryText", "sortProperty": "AISummaryText", "filterProperty": "AISummaryText", "columnIndex": "2"}'
-                                        />
-                                    </customData>
-                                    <Label
-                                        text="Summary"
-                                        wrapping="false"
-                                    />
-                                </Column>
                                 <Column
                                     hAlign="Center"
                                     width="8rem"
@@ -845,7 +834,7 @@
 
                                 <Column
                                     hAlign="Center"
-                                    width="8rem"
+                                    width="11rem"
                                 >
                                     <customData>
                                         <core:CustomData
@@ -866,7 +855,39 @@
                                             value='\{"columnKey": "MaxOutstandingDays","leadingProperty": "MaxOutstandingDays", "sortProperty": "MaxOutstandingDays", "filterProperty": "MaxOutstandingDays", "columnIndex": "10"}'
                                         />
                                     </customData>
-                                    <Label text="Max Outstanding Days" wrapping="false" />
+                                    <Label text="Current O/S Days" wrapping="false" />
+                                </Column>
+
+                                <!-- CUSTOMER: custom column (replaces the annotation column) so the
+                                     text can turn red when CustomercolourRed = 1 -->
+                                <Column width="14rem">
+                                    <customData>
+                                        <core:CustomData
+                                            key="p13nData"
+                                            value='\{"columnKey": "Customer","leadingProperty": "Customer", "additionalProperty": "CustomerName,CustomercolourRed", "sortProperty": "Customer", "filterProperty": "Customer", "columnIndex": "1"}'
+                                        />
+                                    </customData>
+                                    <Label
+                                        text="Customer"
+                                        wrapping="false"
+                                    />
+                                </Column>
+
+                                <!-- OUTSTANDING AMOUNT: clickable, opens the ageing breakup pop-up -->
+                                <Column
+                                    hAlign="End"
+                                    width="10rem"
+                                >
+                                    <customData>
+                                        <core:CustomData
+                                            key="p13nData"
+                                            value='\{"columnKey": "OutstandingAmount","leadingProperty": "OutstandingAmount", "additionalProperty": "Currency", "sortProperty": "OutstandingAmount", "filterProperty": "OutstandingAmount", "columnIndex": "11"}'
+                                        />
+                                    </customData>
+                                    <Label
+                                        text="Outstanding Amount"
+                                        wrapping="false"
+                                    />
                                 </Column>
                             </columns>
 
@@ -878,50 +899,6 @@
                                     highlight="{= ${OverallStatus} === 'B' ? 'Warning' : 'None' }"
                                 >
                                     <cells>
-                                        <!-- SUMMARY CELL: Read more / Show Less (per row) -->
-                                        <VBox>
-                                            <!-- TOP ROW: truncated text (collapsed only) + ONE toggle link.
-                                                 The link is always at the right end of this row,
-                                                 so "Read more" and "Show Less" stay in the same position. -->
-                                            <HBox
-                                                width="100%"
-                                                alignItems="Center"
-                                                justifyContent="End"
-                                                wrap="NoWrap"
-                                            >
-                                                <Text
-                                                    text="{path: 'AISummaryText', formatter: '.formatSummaryShort'}"
-                                                    maxLines="1"
-                                                >
-                                                    <layoutData>
-                                                        <FlexItemData
-                                                            growFactor="1"
-                                                            shrinkFactor="1"
-                                                            minWidth="0"
-                                                        />
-                                                    </layoutData>
-                                                </Text>
-                                                <Link
-                                                    text="Read more"
-                                                    press="onToggleSummary"
-                                                    class="sapUiTinyMarginBegin"
-                                                    visible="{path: 'AISummaryText', formatter: '.formatSummaryHasMore'}"
-                                                >
-                                                    <layoutData>
-                                                        <FlexItemData
-                                                            growFactor="0"
-                                                            shrinkFactor="0"
-                                                        />
-                                                    </layoutData>
-                                                </Link>
-                                            </HBox>
-
-                                            <!-- EXPANDED: full summary (hidden by default) -->
-                                            <FormattedText
-                                                visible="false"
-                                                htmlText="{path: 'AISummaryText', formatter: '.formatSummaryHtml'}"
-                                            />
-                                        </VBox>
                                         <ObjectStatus
                                             text="{AISummaryVerdict}"
                                             state="{path: 'AISummaryVerdict', formatter: '.formatter.riskState'}"
@@ -965,6 +942,13 @@
                                                 press="onView"
                                             />
                                             <Button
+                                                icon="sap-icon://document-text"
+                                                class="sapUiTinyMarginEnd"
+                                                type="Emphasized"
+                                                tooltip="AI Summary"
+                                                press="onViewSummary"
+                                            />
+                                            <Button
                                                 icon="sap-icon://accept"
                                                 class="sapUiTinyMarginEnd"
                                                 type="Accept"
@@ -988,7 +972,18 @@
                                             class="boldStatus"
                                             text="{MaxOutstandingDays}"
                                             state="{path: 'OutstandingDaysColor', formatter: '.formatter.recommendationState'}"
-                                            
+
+                                        />
+                                        <!-- Customer: "CustomerName (Customer)", red when CustomercolourRed = 1 -->
+                                        <ObjectStatus
+                                            text="{= ${CustomerName} ? ${CustomerName} + ' (' + ${Customer} + ')' : ${Customer} }"
+                                            tooltip="{= ${CustomerName} ? ${CustomerName} + ' (' + ${Customer} + ')' : ${Customer} }"
+                                            state="{path: 'CustomercolourRed', formatter: '.formatter.customerColourState'}"
+                                        />
+                                        <!-- Outstanding Amount: opens the ageing pop-up -->
+                                        <Link
+                                            text="{parts: [{path: 'OutstandingAmount'}, {path: 'Currency'}], type: 'sap.ui.model.type.Currency', formatOptions: {showMeasure: true}}"
+                                            press="onOutstandingAmountPress"
                                         />
                                     </cells>
                                 </ColumnListItem>
@@ -1051,8 +1046,9 @@
                                                     inverted="true"
                                                 />
                                             </HBox>
-                                            <Text
+                                            <ObjectStatus
                                                 text="Customer: {ordersModel>Customer}"
+                                                state="{path: 'ordersModel>CustomercolourRed', formatter: '.formatter.customerColourState'}"
                                                 class="sapUiTinyMarginBottom"
                                             />
 
