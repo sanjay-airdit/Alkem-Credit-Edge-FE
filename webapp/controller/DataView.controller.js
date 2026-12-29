@@ -234,7 +234,7 @@ sap.ui.define([
                     inputId: "idPlantFilter",
                     filterPath: "Plant",
                     title: "Plant",
-                    entitySet: "/I_Plant",
+                    entitySet: "/ZI_CE_PlantVH",
                     key: "Plant",
                     descriptionKey: "PlantName",
                     maxLength: 4,
@@ -953,7 +953,7 @@ sap.ui.define([
                     operator: FilterOperator.Contains,
                     value1: sQuery
                 });
-            });AISummaryVerdict
+            }); AISummaryVerdict
 
             return new Filter({
                 filters: aFieldFilters,
@@ -1301,7 +1301,10 @@ sap.ui.define([
         // SmartTable 'initialise' event: fires once, before the first real bind.
         // Layout (columns / sort / group) is restored by SmartTable variant management.
         // Only the status-dependent "Approval Type" column is synced here.
-        onSmartTableInitialise: function () {
+        onSmartTableInitialise: function (oEvent) {
+            var oSmartTable = oEvent.getSource();
+            var oTable = oSmartTable.getTable(); // underlying sap.m.Table
+            oTable.setPopinLayout("GridSmall");
             this._updateApprovalTypeColumn();
         },
 
@@ -1939,20 +1942,22 @@ sap.ui.define([
                 // Last approval level reached -> release the credit block as well.
                 // The release API works per document, so it runs one by one.
                 const aReleaseFailed = [];
-                if (bApprove
-                    && oSapMessage.message.includes("Final approval completed")
-                    && oSapMessage.message.includes("ready for release")) {
+                // .....................commented as final order release now moved to backend........................................
+                // if (bApprove
+                //     && oSapMessage.message.includes("Final approval completed")
+                //     && oSapMessage.message.includes("ready for release")) {
 
-                    for (const oOrder of aActionOrders) {
-                        try {
-                            await this._releaseCreditBlockAsync(oOrder.OrderNumber, oOrder.SDDocumentCategory);
-                        } catch (oReleaseError) {
-                            aReleaseFailed.push(
-                                `${oOrder.OrderNumber} - ${this._getErrorMessage(oReleaseError, "Credit block release failed")}`
-                            );
-                        }
-                    }
-                }
+                //     for (const oOrder of aActionOrders) {
+                //         try {
+                //             await this._releaseCreditBlockAsync(oOrder.OrderNumber, oOrder.SDDocumentCategory);
+                //         } catch (oReleaseError) {
+                //             aReleaseFailed.push(
+                //                 `${oOrder.OrderNumber} - ${this._getErrorMessage(oReleaseError, "Credit block release failed")}`
+                //             );
+                //         }
+                //     }
+                // }
+                // .....................commented as final order release now moved to backend........................................
 
                 BusyIndicator.hide();
                 this._refreshAllViews();
@@ -2196,7 +2201,7 @@ sap.ui.define([
                 this._oAgeingModel.setData({ items: [], busy: true });
                 oModel.read(this._getOutstandingAgeingPath(), {
                     filters: [new Filter({ filters: aFilters, and: true })],
-                    
+
                     success: (oData) => {
                         this._oAgeingModel.setData({
                             items: (oData && oData.results) || [],

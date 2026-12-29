@@ -440,7 +440,7 @@
                         valueHelpRequest="onPlantValueHelp"
                         suggest="onPlantSuggest"
                         suggestionRows="{
-                            path: '/I_Plant',
+                            path: '/ZI_CE_PlantVH',
                             length: 10
                         }"
                     >

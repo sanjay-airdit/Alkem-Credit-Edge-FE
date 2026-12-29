@@ -21,7 +21,7 @@ builder:
           name: ZCREDIT_EDGE
           description: Credit Edge
           package: ZCREDIT_EDGE
-          transport: SNDK922015
+          transport: SNDK922713
         exclude:
           - /test/
           - /localService/
